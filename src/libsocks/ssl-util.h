@@ -40,7 +40,7 @@
 extern SSL_CTX *gCtx;
 
 int ssl_close(SSL *ssl);
-void ssl_cleaning();
+void ssl_cleaning(void);
 
 SSL *ssl_neogiciate_server(int soc);
 SSL *ssl_neogiciate_client(int soc);

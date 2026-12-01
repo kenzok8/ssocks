@@ -260,10 +260,12 @@ void parseArg(int argc, char *argv[]) {
     verbosity = globalArgsServer.verbosity;
 }
 
-void capte_usr1() {
+void capte_usr1(int sig) {
+    (void)sig;
     TRACE(L_DEBUG, "server: catch USR1 signal ...");
 }
-void capte_sigpipe() {
+void capte_sigpipe(int sig) {
+    (void)sig;
     TRACE(L_DEBUG, "server: catch SIGPIPE signal ...");
 }
 

@@ -46,7 +46,7 @@ int open_log(char *filename) {
     return 0;
 }
 
-void close_log() {
+void close_log(void) {
     if ( fpLog != 0 ) {
         fclose(fpLog);
         TRACE(L_DEBUG, "log: close file");

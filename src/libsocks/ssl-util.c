@@ -51,7 +51,7 @@ int ssl_close(SSL *ssl) {
     return 0;
 }
 
-void ssl_cleaning() {
+void ssl_cleaning(void) {
     TRACE(L_DEBUG, "server-ssl: cleaning ctx structure");
     SSL_CTX_free(ctx);
 }

@@ -102,7 +102,8 @@ void usage(char *name) {
     printf("Bug report %s\n", PACKAGE_BUGREPORT);
 }
 
-void capte_usr1() {
+void capte_usr1(int sig) {
+    (void)sig;
     TRACE(L_DEBUG, "server: catch USR1 signal ...");
 }
 

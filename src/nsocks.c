@@ -69,7 +69,7 @@ void capte_fin (int sig) {
 }
 
 #ifdef _WIN32
-DWORD PeekStdin() {
+DWORD PeekStdin(void) {
     HANDLE handle = GetStdHandle(STD_INPUT_HANDLE);
     DWORD bytes_left;
     PeekNamedPipe(handle, NULL, 0, NULL, &bytes_left, NULL);

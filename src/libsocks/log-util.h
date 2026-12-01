@@ -31,7 +31,7 @@
 #include "socks-common.h"
 
 int open_log(char *filename);
-void close_log();
+void close_log(void);
 void write_log(s_socks *s, s_socket *soc, s_socket *stream);
 
 
