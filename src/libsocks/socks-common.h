@@ -234,9 +234,9 @@ typedef struct {
 /* Socks5 authentication packet */
 typedef struct {
     char ver;
-    char ulen;
+    unsigned char ulen;
     char uname[256];
-    char plen;
+    unsigned char plen;
     char passwd[256];
 } Socks5Auth;
 

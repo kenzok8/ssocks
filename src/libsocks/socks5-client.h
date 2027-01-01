@@ -34,7 +34,7 @@ int test_version_ack(s_socks *s, s_socks_conf *c, s_buffer *buf);
 int build_auth(s_socks *s, s_socks_conf *c, s_buffer *buf);
 int test_auth_ack(s_socks *s, s_socks_conf *c, s_buffer *buf);
 
-void build_request(s_socks *s, s_socks_conf *c, s_buffer *buf);
+int build_request(s_socks *s, s_socks_conf *c, s_buffer *buf);
 int test_request_ack(s_socks *s, s_socks_conf *c, s_buffer *buf);
 
 

@@ -47,7 +47,6 @@ int ncred = 0;
 
 int load_auth_file(char *filename) {
     int k;
-    char *line = NULL;
     char buf[(MAX_AUTH_UNAME*2)+1];
 
     TRACE(L_DEBUG, "auth: open file %s ...", filename);
@@ -79,7 +78,6 @@ int load_auth_file(char *filename) {
 
     TRACE(L_DEBUG, "auth: close file");
     fclose(fp);
-    free(line);
     return ncred;
 }
 

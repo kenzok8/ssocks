@@ -207,32 +207,13 @@ int test_auth(s_socks *s, s_socks_conf *c, s_buffer *buf)
 
     /* Rebuild the packet in Socks5Auth struct */
     memcpy(&req, buf->data, 2);
-    memcpy(&req.plen, buf->data + 2 + (int)req.ulen , 2);
+    memcpy(&req.plen, buf->data + 2 + (int)req.ulen , 1);
 
-    /* Check username and password length truncate if too long
-     * RFC tell us max length 255 */
-    if ( (unsigned int)req.ulen > sizeof(req.uname)-1) {
-        ERROR(L_NOTICE, "server [%d]: username too long",
-              s->id);
-        req.ulen = sizeof(req.uname)-1;
-
-        ERROR(L_VERBOSE, "server [%d]: authentication NOK!",
-              s->id);
-        s->auth = 0;
-
-        return 0;
-    }
-    if ( (unsigned int)req.plen > sizeof(req.passwd)-1) {
-        ERROR(L_NOTICE, "server [%d]: password too long",
-              s->id);
-        req.plen = sizeof(req.passwd)-1;
-
-        ERROR(L_VERBOSE, "server [%d]: authentication NOK!",
-              s->id);
-        s->auth = 0;
-
-        return 0;
-    }
+    /* ULEN/PLEN are unsigned octets (max 255, RFC1929) and the
+     * uname/passwd arrays hold 256 bytes, so the fields always fit
+     * with room for the NUL terminator added below.  (With the old
+     * signed char, lengths above 127 turned negative and were
+     * rejected here as "too long".) */
 
     /* Extract username and fix NULL byte */
     strncpy(req.uname, buf->data + 2, req.ulen);
@@ -356,7 +337,6 @@ int analyse_request(s_socks *s, s_socket *stream, s_socket *bind,
     char domain[256];
     char chAddr[4];
     uint8_t l;
-    struct in_addr addr;
     /* Rebuild the packet but don't extract
      * DST.ADDR and DST.PORT in Socks5Req struct */
     memcpy(&req, buf->data, sizeof(Socks5Req));
@@ -401,8 +381,11 @@ int analyse_request(s_socks *s, s_socket *stream, s_socket *bind,
 
         if (!PEEK_DISP(buf, sizeof(Socks5Req) + sizeof(chAddr) + 2)) return -EAGAIN;
 
+        /* chAddr holds the raw 4 address octets; it is not a
+         * NUL-terminated string, so it must not be handed to
+         * inet_pton() (the old call read past the array and its
+         * result was unused). */
         memcpy(&chAddr, (buf->data + sizeof(Socks5Req)), sizeof(chAddr));
-        inet_pton(AF_INET, chAddr, &addr);
 
         /* After domain we have the port
          * big endian on 2 bytes*/

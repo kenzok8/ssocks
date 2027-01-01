@@ -162,19 +162,21 @@ int build_auth(s_socks *s, s_socks_conf *c, s_buffer *buf)
         return -1;
     }
 
-    /* Build authentication request */
+    /* Build authentication request.  ULEN/PLEN are single unsigned
+     * octets (RFC1929), so cap each field at 255 bytes and copy only
+     * that many: an untruncated strcpy() here overflowed req.uname /
+     * req.passwd for credentials longer than 255 bytes, and a signed
+     * char ulen went negative for lengths above 127. */
     req.ver = 0x01; /* subnegociation version (see RFC1929) */
     req.ulen = (strlen(uname) < sizeof(req.uname)-1) ?
-               strlen(uname) : sizeof(req.uname)-1;
-    strcpy(req.uname, uname);
+               (unsigned char)strlen(uname) : sizeof(req.uname)-1;
     req.plen = (strlen(passwd) < sizeof(req.passwd)-1) ?
-               strlen(passwd) : sizeof(req.passwd)-1;
-    strcpy(req.passwd, passwd);
+               (unsigned char)strlen(passwd) : sizeof(req.passwd)-1;
 
     memcpy(buf->data, &req, 2);
-    strcpy(&buf->data[2], req.uname);
-    buf->data[2+req.ulen] = req.plen;
-    strcpy(&buf->data[2+req.ulen+1], req.passwd);
+    memcpy(&buf->data[2], uname, req.ulen);
+    buf->data[2+req.ulen] = (char)req.plen;
+    memcpy(&buf->data[2+req.ulen+1], passwd, req.plen);
 
     /* Reset counter and fix b flag */
     buf->a = 0;
@@ -271,7 +273,7 @@ int test_auth_ack(s_socks *s, s_socks_conf *c, s_buffer *buf)
  * TODO: client implement ATYP with IPv4
  * TODO: client implement ATYP with IPv6
  */
-void build_request(s_socks *s, s_socks_conf *c, s_buffer *buf)
+int build_request(s_socks *s, s_socks_conf *c, s_buffer *buf)
 {
     Socks5Req req;
     init_buffer(buf);
@@ -301,22 +303,29 @@ void build_request(s_socks *s, s_socks_conf *c, s_buffer *buf)
         port = htons(c->config.cli->port);
     } else {
         ERROR(L_VERBOSE, "client: configuration error, unknown command");
-        return;
+        return -1;
     }
 
-    /* Recover destination host and port form the config */
-    int hostlen = strlen(host);
-
+    /* Recover destination host and port form the config.  The domain
+     * length is a single octet: a longer host used to truncate the
+     * length byte while strcpy() wrote the whole string into (and
+     * potentially past) the 4096-byte buffer. */
+    if (host == NULL || strlen(host) == 0 || strlen(host) > 255) {
+        ERROR(L_NOTICE, "client: invalid destination host");
+        return -1;
+    }
+    int hostlen = (int)strlen(host);
 
     /* Copy the request in the req buffer */
     memcpy(buf->data, &req, sizeof(Socks5Req));
-    buf->data[sizeof(Socks5Req)] = hostlen;
-    strcpy(&buf->data[sizeof(Socks5Req) + 1], host);
+    buf->data[sizeof(Socks5Req)] = (char)hostlen;
+    memcpy(&buf->data[sizeof(Socks5Req) + 1], host, hostlen);
     memcpy(&buf->data[sizeof(Socks5Req) + 1 + hostlen], &port, 2);
 
     /* Reset counter and fix b flag */
     buf->a = 0;
     buf->b =  sizeof(Socks5Req) + 1 + hostlen + 2;
+    return 0;
 }
 
 
@@ -500,7 +509,10 @@ int dispatch_client_read(s_socket *soc, s_socket *soc_stream,
             socks->state = S_REPLY;
             break;
         } else {
-            build_request(socks, conf, buf);
+            if ( build_request(socks, conf, buf) < 0 ) {
+                k = -1;
+                break;
+            }
             socks->state = S_W_REQ;
         }
         break;
@@ -519,7 +531,10 @@ int dispatch_client_read(s_socket *soc, s_socket *soc_stream,
             break;
         }
 
-        build_request(socks, conf, buf);
+        if ( build_request(socks, conf, buf) < 0 ) {
+            k = -1;
+            break;
+        }
         socks->state = S_W_REQ;
         break;
 
